@@ -1,51 +1,68 @@
 package upo;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.Scanner;
 
 public class Main {
 
-    public static final int MAP_SIZE = 5; // tamaños validos: 2, 3, 4
+    public static final int MAP_SIZE = 4; // tamaños validos: 2, 3, 4
     public static final int NUM_CAMERAS = 4; // cantidad de camaras validas: 2, 3, 4
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 3; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
 
     public static void main(String[] args) {
-        int[][] map = readMap("datos/mapa.csv", MAP_SIZE);
-        if (map == null) {
+
+        // para facilitar el manejo del acceso a los archivos .csv, usaremos el tamaño como parte del nombre
+        // es decir, si un mapa tiene tamaño 4, su nombre sera mapa4.csv, aunque sea el tercer mapa en la lista
+        String mapFile = "datos/mapa" + MAP_SIZE + ".csv";
+        String camerasFile = "datos/camaras" + NUM_CAMERAS + ".csv";
+        String foodFile = "datos/alimento.csv";
+
+        int[][] map = null;
+        try {
+            map = leerCSV(mapFile);
+            validateMap(map);
+        } catch (Exception e){
+            System.out.println("Error al cargar el mapa (" + mapFile + "): " + e.getMessage());
             return;
         }
 
         System.out.println("Cargado mapa de tamaño: " + map.length + "x" + map[0].length);
-
         printMatrix(map);
-
         System.out.println("--------");
 
-        int[][] cameras = readCameras("datos/camaras.csv", NUM_CAMERAS, MAP_SIZE);
-        if (cameras == null) {
+        int[][] cameras = null;
+        try {
+            cameras = leerCSV(camerasFile);
+            validateCameras(cameras);
+        } catch (Exception e){
+            System.out.println("Error al cargar el mapa (" + camerasFile + "): " + e.getMessage());
             return;
         }
+
         System.out.println("Camaras cargadas: " + cameras.length);
-
         printCameras(cameras);
-
         System.out.println("-------");
 
-        int[] food = readFood("datos/alimento.csv", MAP_SIZE);
-        if (food == null) {
+        // la comida, aunque sea una coordenada con x e y, tambien se guardara como una matriz para poder reusar leerCSV
+        int[][] food = null;
+        try {
+            food = leerCSV(foodFile);
+            validateFood(food);
+        } catch (Exception e){
+            System.out.println("Error al cargar el mapa (" + foodFile + "): " + e.getMessage());
             return;
         }
+
         System.out.println("Alimento cargado correctamente");
-
         printFood(food);
-
         System.out.println("--------");
 
-        warmup(JVM_WARMUP_ITERATIONS);
+        warmup();
 
         // Medir tiempo del problema 1 en milisegundos
         long start_masterRoute = System.nanoTime();
@@ -83,12 +100,12 @@ public class Main {
     }
 
     // Problema 1: ruta simple de coste minimo desde (0,0) hasta (N-1,N-1)
-    public static int solveMasterRoute(int[][] map, int[][] cameras, int[] food) {
+    public static int solveMasterRoute(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
 
     // Problema 2: interseccion de celdas en todas las rutas simples de coste minimo
-    public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[] food) {
+    public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
 
@@ -102,252 +119,133 @@ public class Main {
         return 0;
     }
 
-    public static int[][] readMap(String filePath, int size) {
-        int[][] map = new int[size][size];
-        int currentRow = 0;
-        boolean readingTarget = false;
+    public static int[][] leerCSV(String file) throws IOException {
+        BufferedReader br = new BufferedReader(new FileReader(file));
+        String line;
+        int rows = 0;
+        int cols = 0;
+        // Primera lectura: contar filas y columnas
+        while ((line = br.readLine()) != null) {
 
-        Scanner scanner;
-        try {
-            scanner = new Scanner(new File(filePath));
-        } catch (Exception e) {
-            System.out.println("Error al abrir " + filePath);
-            return null;
+            if (rows == 0) {
+                cols = line.split(",", -1).length;
+            }
+            rows++;
+        }
+        br.close();
+        // Crear matriz con las dimensiones obtenidas
+        int[][] matriz = new int[rows][cols];
+
+        // Segunda lectura: cargar los valores            
+        br = new BufferedReader(new FileReader(file));
+        int i = 0;
+        while ((line = br.readLine()) != null) {
+            String[] valores = line.split(",", -1);
+            if (valores.length != cols) {
+                br.close();
+                throw new IOException("Número de columnas incorrecto");
+            }
+
+            for (int j = 0; j < cols; j++) {
+                matriz[i][j] = Integer.parseInt(valores[j].trim());
+                if (matriz[i][j] < 0) {
+                    br.close();
+                    throw new IOException("No se permiten valores negativos");
+                }
+            }
+            i++;
         }
 
-        while(scanner.hasNextLine()){
-            String line = scanner.nextLine().trim();
-
-            // separador entre mapas dentro del mismo csv
-            if(line.equals("---")){
-                if(readingTarget){
-                    break; // hemos terminado de leer el mapa que queriamos
-                }
-
-                readingTarget = false;
-                currentRow = 0;
-                continue;
-            }
-
-            if(line.isEmpty()){
-                continue;
-            }
-
-            String[] parts = line.split(",");
-
-            if(!readingTarget && currentRow == 0 && parts.length == size){
-                readingTarget = true;
-            }
-
-            if(readingTarget){
-
-                if(parts.length != size || currentRow >= size){
-                    System.out.println("Mapa de tamaño invalido, o fila irregular en " + filePath);
-                    scanner.close();
-                    return null;
-                }
-
-                for(int col = 0; col < size; col++){
-                    String cell = parts[col].trim();
-                    if(cell.isEmpty()){
-                        System.out.println("Elemento vacio en " + filePath);
-                        scanner.close();
-                        return null;
-                    }
-
-                    int value = Integer.parseInt(cell);
-                    if(value < 0){
-                        System.out.println("No se permiten valores negativos en " + filePath);
-                        scanner.close();
-                        return null;
-                    }
-
-                    map[currentRow][col] = value;
-                }
-
-                currentRow++;
-            }
-        }
-
-        scanner.close();
-
-        if(currentRow != size){
-            System.out.println("No se pudo encontrar un mapa completo de tamaño " + size + "x" + size + " en " + filePath);
-            return null;
-        }
-
-        return map;
+        br.close();
+        return matriz;
     }
 
-    // Lee un bloque de camaras con el numero indicado desde un CSV separado por "---"
-    public static int[][] readCameras(String filePath, int numCameras, int mapSize) {
-
-        // comprobar que el numero de camaras es valido (si hay 0 camaras no es valido, y tampoco si hay mas camaras que elementos en el mapa)
-        if (numCameras <= 0 || numCameras > mapSize * mapSize) {
-            System.out.println("Numero de camaras no valido para un mapa de " + mapSize + "x" + mapSize);
-            return null;
+    // comprobamos que el mapa sea cuadrado y tenga el tamano esperado
+    public static void validateMap(int[][] map) {
+        // primero, que el mapa no este vacio (que no venga como null, o sin filas)
+        if (map == null || map.length == 0) {
+            throw new IllegalArgumentException("El mapa esta vacio");
         }
 
-        String[] blockLines = new String[numCameras];
-        int rowCount = 0;
-        boolean badBlock = false;
-
-        Scanner scanner;
-        try {
-            scanner = new Scanner(new File(filePath));
-        } catch (Exception e) {
-            System.out.println("Error al abrir " + filePath);
-            return null;
+        if (map.length != MAP_SIZE) {
+            throw new IllegalArgumentException("El mapa tiene " + map.length + " filas y se esperaban " + MAP_SIZE);
         }
 
-        while (scanner.hasNextLine()) {
-            String line = scanner.nextLine().trim();
+        for (int i = 0; i < map.length; i++) {
+            if (map[i] == null || map[i].length != MAP_SIZE) {
+                throw new IllegalArgumentException("La fila " + i + " no tiene " + MAP_SIZE + " columnas");
+            }
 
-            if (line.equals("---")) {
-                if (!badBlock && rowCount == numCameras) {
-                    break; // Encontramos el bloque que queriamos
+            for (int j = 0; j < map[i].length; j++) {
+
+                if (map[i][j] < 0) {
+                    throw new IllegalArgumentException("Valor negativo en (" + i + "," + j + ")");
                 }
-                rowCount = 0;
-                badBlock = false;
-                continue;
             }
-
-            if (line.isEmpty() || badBlock) {
-                continue;
-            }
-
-            String[] parts = line.split(",");
-            if (rowCount >= numCameras || parts.length != 2) {
-                badBlock = true;
-                continue;
-            }
-
-            blockLines[rowCount] = line;
-            rowCount++;
         }
+    }
 
-        scanner.close();
-
-        if (badBlock || rowCount != numCameras) {
-            System.out.println("No se encontro un bloque valido de " + numCameras + " camaras en " + filePath);
-            return null;
+    // Comprueba que haya las camaras esperadas, dentro del mapa y sin repetir
+    public static void validateCameras(int[][] cameras) {
+        if (cameras == null || cameras.length != NUM_CAMERAS) {
+            throw new IllegalArgumentException("Numero de camaras incorrecto");
         }
-
-        int[][] cameras = new int[numCameras][2];
-        for (int i = 0; i < numCameras; i++) {
-            String[] parts = blockLines[i].split(",");
-            int row = Integer.parseInt(parts[0].trim());
-            int col = Integer.parseInt(parts[1].trim());
-
-            if (row < 0 || col < 0 || row >= mapSize || col >= mapSize) {
-                System.out.println("Camara fuera del mapa en (" + row + "," + col + ")");
-                return null;
+        for (int i = 0; i < cameras.length; i++) {
+            if (cameras[i] == null || cameras[i].length != 2) {
+                throw new IllegalArgumentException("Cada camara debe tener 2 valores (fila, columna)");
             }
-
-            // Comprobar si ya existe esa misma camara
+            int row = cameras[i][0];
+            int col = cameras[i][1];
+            if (row < 0 || col < 0 || row >= MAP_SIZE || col >= MAP_SIZE) {
+                throw new IllegalArgumentException("Camara fuera del mapa en (" + row + "," + col + ")");
+            }
             for (int j = 0; j < i; j++) {
                 if (cameras[j][0] == row && cameras[j][1] == col) {
-                    System.out.println("Camara duplicada en (" + row + "," + col + ")");
-                    return null;
+                    throw new IllegalArgumentException("Camara duplicada en (" + row + "," + col + ")");
                 }
             }
-
-            cameras[i][0] = row;
-            cameras[i][1] = col;
         }
-
-        return cameras;
     }
 
-    // Lee la coordenada [fila, columna] del alimento desde un CSV separado por "---"
-    public static int[] readFood(String filePath, int mapSize) {
-        String foodLine = null;
-        int lineCount = 0;
-        boolean badBlock = false;
-
-        Scanner scanner;
-        try {
-            scanner = new Scanner(new File(filePath));
-        } catch (Exception e) {
-            System.out.println("Error al abrir " + filePath);
-            return null;
+    // comprobar que el alimento tenga formato valido y caiga dentro del mapa, food es la coordenada donde esta la comida
+    public static void validateFood(int[][] food) {
+        if (food == null || food.length != 1) {
+            throw new IllegalArgumentException("El archivo de alimento debe tener 1 fila");
         }
 
-        while (scanner.hasNextLine()) {
-            String line = scanner.nextLine().trim();
-
-            if (line.equals("---")) {
-                if (!badBlock && lineCount == 1 && foodLine != null) {
-                    break; // Encontramos una coordenada valida
-                }
-                foodLine = null;
-                lineCount = 0;
-                badBlock = false;
-                continue;
-            }
-
-            if (line.isEmpty() || badBlock) {
-                continue;
-            }
-
-            String[] parts = line.split(",");
-            if (lineCount >= 1 || parts.length != 2) {
-                badBlock = true;
-                continue;
-            }
-
-            foodLine = line;
-            lineCount++;
+        if (food[0] == null || food[0].length != 2) {
+            throw new IllegalArgumentException("El alimento debe tener fila y columna");
         }
 
-        scanner.close();
-
-        if (badBlock || lineCount != 1 || foodLine == null) {
-            System.out.println("No se encontro una coordenada de alimento valida en " + filePath);
-            return null;
+        int row = food[0][0];
+        int col = food[0][1];
+        if (row < 0 || col < 0 || row >= MAP_SIZE || col >= MAP_SIZE) {
+            throw new IllegalArgumentException("Alimento fuera del mapa en (" + row + "," + col + ")");
         }
-
-        String[] parts = foodLine.split(",");
-        int row = Integer.parseInt(parts[0].trim());
-        int col = Integer.parseInt(parts[1].trim());
-
-        // Comprobar que el alimento cae dentro del mapa
-        if (row < 0 || col < 0 || row >= mapSize || col >= mapSize) {
-            System.out.println("Alimento fuera del mapa en (" + row + "," + col + ")");
-            return null;
-        }
-
-        return new int[]{row, col};
     }
 
-    public static void warmup(int iterations){
-        if(iterations <= 0){
-            return;
-        }
-
+    // funcion para el warmup del JVM
+    public static void warmup(){
         // variable que usaremos para hacer una operacion cualquiera en los bucles
         int suma = 0;
 
-        for(int i = 0; i < iterations*iterations; i++){
-            for(int j = 0; j < iterations*iterations; j++){
-                for(int z = 0; z < iterations*iterations; z++){
-                    suma++;
-                }
-            }
+        for(int i = 0; i < JVM_WARMUP_ITERATIONS; i++){
+            suma++;
         }
 
         System.out.println("Cantidad de operaciones de warmup: " + suma);
     }
 
-    // Imprime la posicion del alimento en consola
-    public static void printFood(int[] food) {
-        if (food == null || food.length < 2) {
+    // imprimir la posicion de la comida
+    public static void printFood(int[][] food) {
+        // Comprobamos que exista al menos una fila con fila y columna
+        if (food == null || food.length == 0 || food[0].length < 2) {
             return;
         }
-        System.out.println("Alimento: (" + food[0] + "," + food[1] + ")");
+        System.out.println("Alimento: (" + food[0][0] + "," + food[0][1] + ")");
     }
 
-    // Imprime las coordenadas (fila, columna) de cada camara cargada
+    // imprimir las coordenadas (fila y columna) de cada camara
     public static void printCameras(int[][] cameras) {
         if (cameras == null) {
             return;
