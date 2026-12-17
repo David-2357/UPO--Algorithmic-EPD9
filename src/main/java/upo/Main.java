@@ -8,16 +8,18 @@ import java.util.Scanner;
 
 public class Main {
 
-    public static final int MAP_SIZE = 4; // tamaños validos: 2, 3, 4
+    public static final int MAP_SIZE = 5; // tamaños validos: 2, 3, 4
     public static final int NUM_CAMERAS = 4; // cantidad de camaras validas: 2, 3, 4
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 3; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
 
     public static void main(String[] args) {
         int[][] map = readMap("datos/mapa.csv", MAP_SIZE);
-        if (map != null) {
-            System.out.println("Cargado mapa de tamaño: " + map.length + "x" + map[0].length);
+        if (map == null) {
+            return;
         }
+
+        System.out.println("Cargado mapa de tamaño: " + map.length + "x" + map[0].length);
 
         printMatrix(map);
 
