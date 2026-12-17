@@ -7,8 +7,8 @@ import java.io.PrintWriter;
 import java.util.Scanner;
 
 public class Main {
-
-    public static final int MAP_SIZE = 5; // tamaños validos: 2, 3, 4
+    public static final boolean DEBUG = true; // para activar comentarios en la ejecucion
+    public static final int MAP_SIZE = 4; // tamaños validos: 2, 3, 4
     public static final int NUM_CAMERAS = 4; // cantidad de camaras validas: 2, 3, 4
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 3; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
@@ -94,7 +94,107 @@ public class Main {
 
     // Problema 3: subconjunto de celdas cuya suma de intensidades sea igual a targetSum (M)
     public static int solveSupremeColony(int[][] map, int targetSum) {
+        if (targetSum < 0) {
+            throw new IllegalArgumentException("Error en problema 3: No se admiten sumas negativas");
+        }
+
+        if (targetSum == 0) {
+            return 0;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+        boolean [][] visited = new boolean[numOfRows][numOfCols];
+        int[] numVisited = new int[1]; // Array de una posición para saber cuantos se han visitado y no perder la referencia
+
+        if (DEBUG) System.out.println("-- Problema 3");
+        boolean found = supremeColonyBackTracking(map, visited, 0, targetSum, 0, numVisited);
+
+        if (!found) {
+            System.out.println("Problema 3: No se ha encontrado una solución para la suma de " + targetSum + " y un array de tamaño " + numOfRows+"x"+numOfCols);
+            return 0;
+        }
+
+        // Formatear la solucion en [[1, 0], [2, 2]...]
+        if (DEBUG) System.out.println("Num visited: " + numVisited[0]);
+        int[][] result = new int[numVisited[0]][2];
+        int sum = 0;
+        int visitedI = 0;
+        for (int i = 0; i < map.length;i++) {
+            for (int j = 0; j < map[0].length; j++) {
+                if (!visited[i][j]) continue;
+                int value = map[i][j];
+                if (DEBUG) System.out.println("Visited (" + i +", "+ j + ") = "+ value);
+                result[visitedI++] = new int[]{i, j};
+                sum+=value;
+            }
+        }
+        if (DEBUG) System.out.println("Sum = " + sum);
+
+        if (sum != targetSum) {
+            System.out.println("Problema 3: La solución encontrada no es correcta");
+            return 0;
+        }
+
         return 0;
+    }
+
+    /**
+     * Metodo recursivo que hace la busqueda del subconjunto de suma
+     *
+     * @param map
+     * @param visited Matriz del mismo tamaño que map, en la que se va marcando los que se seleccionan
+     * @param currSum
+     * @param targetSum
+     * @param k Nivel en el que nos encontramos, su cálculo sería fila*numElemFila + numCol, va subiendo de 1 en 1
+     * @param numVisited Array de 1 sola posición para contar el número de visitados
+     * @return boolean si lo ha encontrado
+     */
+    public static boolean supremeColonyBackTracking(int[][] map, boolean[][] visited, int currSum, int targetSum, int k, int[] numVisited) {
+        if (currSum == targetSum) {
+            if (DEBUG) System.out.println("Encontrado!");
+            return true;
+        } else if (currSum > targetSum) {
+            if (DEBUG)  System.out.println("Se pasa :(");
+            return false;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+        int row = k / numOfRows;
+        int col = k % numOfCols;
+
+        // Ha llegado al final sin encontrar nada
+        if (row >= map.length) {
+            System.out.println("Llegamos al final... ");
+            return false;
+        }
+
+        if (DEBUG) System.out.println("k=" + k + ", (" + row + ", " + col + "): Sum=" + currSum);
+        boolean found;
+
+        // Si su valor es 0, no cogerlo
+        if (map[row][col] > 0) {
+            // Caso de cogerlo
+            numVisited[0]++;
+            visited[row][col] = true;
+            found = supremeColonyBackTracking(map, visited, currSum + map[row][col], targetSum, k + 1, numVisited);
+            if (found) {
+                return true;
+            }
+        }
+
+        // En caso de no encontrarlo, deshacer acciones
+        if (DEBUG) System.out.println("Volviendo atras desde " + k);
+        visited[row][col] = false;
+        numVisited[0]--;
+
+        // Caso de no cogerlo
+        found = supremeColonyBackTracking(map, visited, currSum, targetSum, k+1, numVisited);
+
+        return found;
     }
 
     // Problema 4: ciclo de coste minimo (distancia Manhattan) visitando todas las camaras
