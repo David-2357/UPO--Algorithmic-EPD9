@@ -68,9 +68,11 @@ public class CoordinatesLinkedList {
 
     public CoordinatesLinkedList createCopy() {
         CoordinatesLinkedList copy = new CoordinatesLinkedList();
-        copy.setCoordinates(this.coordinates[0], this.coordinates[1]);
-        copy.setPrev(this.prev);
-        copy.setNext(this.next);
+        if (!this.isEmpty()) {
+            copy.setCoordinates(this.coordinates[0], this.coordinates[1]);
+        }
+        if (this.prev != null) copy.setPrev(this.prev);
+        if (this.next != null)  copy.setNext(this.next);
         return copy;
     }
 }

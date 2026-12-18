@@ -73,9 +73,9 @@ public class SolutionLinkedList {
 
     public SolutionLinkedList createCopy() {
         SolutionLinkedList copy = new SolutionLinkedList();
-        copy.setCoords(this.coords.createCopy());
-        copy.setPrev(this.prev);
-        copy.setNext(this.next);
+        if (this.coords != null) copy.setCoords(this.coords.createCopy());
+        if (this.prev != null)  copy.setPrev(this.prev);
+        if (this.next != null)  copy.setNext(this.next);
         return copy;
     }
 }
