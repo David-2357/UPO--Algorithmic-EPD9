@@ -3,7 +3,7 @@ import java.io.IOException;
 import static upo.CsvUtils.*;
 
 public class Main {
-
+    public static final boolean DEBUG = false; // para activar comentarios en la ejecucion
     public static final int MAP_SIZE = 4; // tamaños validos: 2, 3, 4
     public static final int NUM_CAMERAS = 4; // cantidad de camaras validas: 2, 3, 4
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
@@ -94,25 +94,235 @@ public class Main {
         }
     }
 
-    // Problema 1: ruta simple de coste minimo desde (0,0) hasta (N-1,N-1)
+    // region Problema 1: ruta simple de coste minimo desde (0,0) hasta (N-1,N-1)
     public static int solveMasterRoute(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
 
-    // Problema 2: interseccion de celdas en todas las rutas simples de coste minimo
+    // endregion
+
+    // region Problema 2: interseccion de celdas en todas las rutas simples de coste minimo
     public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
+    // endregion
 
-    // Problema 3: subconjunto de celdas cuya suma de intensidades sea igual a targetSum (M)
-    public static int solveSupremeColony(int[][] map, int targetSum) {
-        return 0;
+    //  region Problema 3: subconjunto de celdas cuya suma de intensidades sea igual a targetSum (M)
+
+    /**
+     * Metodo que resuelve el problema 3, buscando un subconjunto de celdas que sumen exactamente targetSum (M)
+     * Metodo que devuelve todas las soluciones que encuentra
+     * @param map
+     * @param targetSum
+     * @return lista enlazada de soluciones, cada una con una lista enlazada de coordenadas (fila, columna) de las celdas seleccionadas, o un array vacio si no hay solución
+     */
+    public static SolutionLinkedList solveSupremeColony(int[][] map, int targetSum) {
+        SolutionLinkedList emptySol = new SolutionLinkedList();
+
+        if (targetSum < 0) {
+            throw new IllegalArgumentException("Error en problema 3: No se admiten sumas negativas");
+        }
+
+        if (targetSum == 0) {
+            return emptySol;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+        if (DEBUG) System.out.println("-- Problema 3");
+        SolutionLinkedList resultList = new SolutionLinkedList();
+        supremeColonyBackTracking(map, resultList, 0, targetSum, 0);
+
+        boolean found = resultList.getPrev() != null;
+
+        if (!found) {
+            System.out.println("Problema 3: No se ha encontrado ninguna solución para la suma de " + targetSum + " y un array de tamaño " + numOfRows + "x" + numOfCols);
+        }
+
+        if (DEBUG) {
+            SolutionLinkedList resultListTemp = resultList.getPrev(); // saltar la solucion vacia inicial
+            System.out.println("Solución encontrada:");
+            int solI = 1;
+            while (resultListTemp != null) {
+                int sum = 0;
+
+                CoordinatesLinkedList current = resultListTemp.getCoords();
+
+                while (current != null) {
+                    int[] coords = current.getCoordinates();
+                    int value = map[coords[0]][coords[1]];
+                    sum += value;
+                    System.out.println("(" + coords[0] + ", " + coords[1] + ") con valor " + value);
+                    current = current.getPrev();
+                }
+                System.out.println("Solucion " + solI + " con suma total: " + sum);
+                resultListTemp = resultListTemp.getPrev();
+                solI++;
+            }
+        }
+
+        return emptySol;
     }
 
-    // Problema 4: ciclo de coste minimo (distancia Manhattan) visitando todas las camaras
+    public static void supremeColonyBackTracking(int[][] map, SolutionLinkedList solution, int currSum, int targetSum, int k) {
+        if (currSum == targetSum) {
+            if (DEBUG) System.out.println("Encontrado!");
+            solution.setThisAsPrevSolution();
+            return;
+        } else if (currSum > targetSum) {
+            if (DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
+            return;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+        int row = k / numOfRows;
+        int col = k % numOfCols;
+
+        // Ha llegado al final sin encontrar nada
+        if (row >= map.length) {
+            if (DEBUG) System.out.println("Llegamos al final... ");
+            return;
+        }
+
+        if (DEBUG) System.out.println("k=" + k + " Sum=" + currSum);
+        CoordinatesLinkedList tempSolution = solution.getCoords();
+
+
+        // Si su valor es 0, no cogerlo
+        if (map[row][col] > 0) {
+            // Caso de cogerlo
+            if (DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
+            solution.pushCoordinates(row, col);
+            supremeColonyBackTracking(map, solution, currSum + map[row][col], targetSum, k + 1);
+        }
+
+        // En caso de no encontrarlo, deshacer acciones
+        if (DEBUG) System.out.println("Volviendo atras desde " + k);
+        solution.setCoords(tempSolution);
+
+        // Caso de no cogerlo
+        if (DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
+        supremeColonyBackTracking(map, solution, currSum, targetSum, k+1);
+    }
+
+    /**
+     * Metodo que resuelve el problema 3, buscando un subconjunto de celdas que sumen exactamente targetSum (M)
+     * Metodo que devuelve la primera solución que encuentra
+     *
+     * @param map
+     * @param targetSum no puede ser negativo, si es 0 devuelve un array vacio
+     * @return lista enlazada de coordenadas (fila, columna) de las celdas seleccionadas, o un array vacio si no hay solución
+     */
+    public static CoordinatesLinkedList solveSupremeColonyFirstSol(int[][] map, int targetSum) {
+        CoordinatesLinkedList emptySol = new CoordinatesLinkedList();
+
+        if (targetSum < 0) {
+            throw new IllegalArgumentException("Error en problema 3: No se admiten sumas negativas");
+        }
+
+        if (targetSum == 0) {
+            return emptySol;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+
+        if (DEBUG) System.out.println("-- Problema 3");
+        CoordinatesLinkedList resultList = new CoordinatesLinkedList();
+        boolean found = supremeColonyBackTrackingFirstSol(map, resultList, 0, targetSum, 0);
+
+        if (!found) {
+            System.out.println("Problema 3: No se ha encontrado una solución para la suma de " + targetSum + " y un array de tamaño " + numOfRows+"x"+numOfCols);
+            return emptySol;
+        }
+
+        if (DEBUG) {
+            int sum = 0;
+            System.out.println("Solución encontrada:");
+            CoordinatesLinkedList current = resultList;
+            while (current != null) {
+                int value = map[current.getCoordinates()[0]][current.getCoordinates()[1]];
+                sum += value;
+                int[] coords = current.getCoordinates();
+                System.out.println("(" + coords[0] + ", " + coords[1] + ") con valor " + value);
+                current = current.getNext();
+            }
+            System.out.println("Suma total: " + sum);
+        }
+
+        return resultList;
+    }
+
+    /**
+     * Metodo recursivo que hace la busqueda del subconjunto de suma
+     *
+     * @param map
+     * @param solution Lista enlazada de coordenadas que forman la solucion
+     * @param currSum
+     * @param targetSum
+     * @param k Nivel en el que nos encontramos, su cálculo sería fila*numElemFila + numCol, va subiendo de 1 en 1
+     * @return boolean si lo ha encontrado
+     */
+    public static boolean supremeColonyBackTrackingFirstSol(int[][] map, CoordinatesLinkedList solution, int currSum, int targetSum, int k) {
+        if (currSum == targetSum) {
+            if (DEBUG) System.out.println("Encontrado!");
+            return true;
+        } else if (currSum > targetSum) {
+            if (DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
+            return false;
+        }
+
+        int numOfRows = map.length;
+        int numOfCols = map[0].length;
+
+        int row = k / numOfRows;
+        int col = k % numOfCols;
+
+        // Ha llegado al final sin encontrar nada
+        if (row >= map.length) {
+            if (DEBUG) System.out.println("Llegamos al final... ");
+            return false;
+        }
+
+        if (DEBUG) System.out.println("k=" + k + " Sum=" + currSum);
+        boolean found;
+        CoordinatesLinkedList tempSolution = solution;
+
+        // Si su valor es 0, no cogerlo
+        if (map[row][col] > 0) {
+            // Caso de cogerlo
+            if (DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
+            solution.setNextFromCoordinates(row, col);
+            solution = solution.getNextOrThis();
+            found = supremeColonyBackTrackingFirstSol(map, solution, currSum + map[row][col], targetSum, k + 1);
+
+            if (found) {
+                return true;
+            }
+        }
+
+        // En caso de no encontrarlo, deshacer acciones
+        if (DEBUG) System.out.println("Volviendo atras desde " + k);
+        solution = tempSolution;
+
+        // Caso de no cogerlo
+        if (DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
+        found = supremeColonyBackTrackingFirstSol(map, solution, currSum, targetSum, k+1);
+
+        return found;
+    }
+
+    // endregion
+
+    // region Problema 4: ciclo de coste minimo (distancia Manhattan) visitando todas las camaras
     public static int solveQueenTour(int[][] cameras) {
         return 0;
     }
+    // endregion
 
     // region Validaciones y utilidades
     // comprobamos que el mapa sea cuadrado y tenga el tamano esperado
