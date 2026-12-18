@@ -6,7 +6,7 @@ public class Main {
     public static final boolean DEBUG = false; // para activar comentarios en la ejecucion
     public static final int MAP_SIZE = 4; // tamaños validos: 2, 3, 4
     public static final int NUM_CAMERAS = 4; // cantidad de camaras validas: 2, 3, 4
-    public static final int M = 67; // cualquier numero entero no negativo es válido aqui
+    public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 3; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
 
     public static void main(String[] args) {
@@ -95,14 +95,14 @@ public class Main {
     }
 
     // region Problema 1: ruta simple de coste minimo desde (0,0) hasta (N-1,N-1)
-    public static int solveMasterRoute(int[][] map, int[][] cameras, int[] food) {
+    public static int solveMasterRoute(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
 
     // endregion
 
     // region Problema 2: interseccion de celdas en todas las rutas simples de coste minimo
-    public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[] food) {
+    public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food) {
         return 0;
     }
     // endregion
