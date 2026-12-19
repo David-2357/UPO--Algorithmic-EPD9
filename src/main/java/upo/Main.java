@@ -5,7 +5,7 @@ import static upo.CsvUtils.*;
 
 public class Main {
     public static final boolean DEBUG = false; // para activar comentarios en la ejecucion (DEJAR EN FALSE AL MEDIR TIEMPOS)
-    public static final int[] MAP_SIZE = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
+    public static final int[] MAP_SIZES = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
     public static final int NUM_CAMERAS = 2; // cantidad de camaras validas: 2, 3, 4, 10
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 100; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
@@ -23,7 +23,7 @@ public class Main {
         // para saber si se han exportado correctamente todos los csv
         boolean resCsv = true;
 
-        for(int size : MAP_SIZE){
+        for(int size : MAP_SIZES){
             // para facilitar el manejo del acceso a los archivos .csv, usaremos el tamaño como parte del nombre
             // es decir, si un mapa tiene tamaño 4, su nombre sera mapa4.csv, aunque sea el tercer mapa en la lista
             String mapFile = "datos/mapa" + size + ".csv";
