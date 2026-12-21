@@ -5,8 +5,7 @@ import static upo.CsvUtils.*;
 
 public class Main {
     public static final boolean DEBUG = false; // para activar comentarios en la ejecucion (DEJAR EN FALSE AL MEDIR TIEMPOS)
-    public static final int[] MAP_SIZES = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
-    public static final int NUM_CAMERAS = 2; // cantidad de camaras validas: 2, 3, 4, 10
+    public static final int[] MAP_SIZE = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 100; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
 
@@ -23,11 +22,13 @@ public class Main {
         // para saber si se han exportado correctamente todos los csv
         boolean resCsv = true;
 
-        for(int size : MAP_SIZES){
+        for(int size : MAP_SIZE){
             // para facilitar el manejo del acceso a los archivos .csv, usaremos el tamaño como parte del nombre
             // es decir, si un mapa tiene tamaño 4, su nombre sera mapa4.csv, aunque sea el tercer mapa en la lista
+            int numCam = size; // por motivos de diseño, hemos decidido que el numero de camaras sera igual al tamaño del mapa
+
             String mapFile = "datos/mapa" + size + ".csv";
-            String camerasFile = "datos/camaras" + NUM_CAMERAS + ".csv";
+            String camerasFile = "datos/camaras" + numCam + ".csv";
             String foodFile = "datos/alimento.csv";
 
             int[][] map;
@@ -42,7 +43,7 @@ public class Main {
             int[][] cameras;
             try {
                 cameras = readCSV(camerasFile);
-                validateCameras(cameras, size);
+                validateCameras(cameras, numCam);
             } catch (Exception e){
                 System.out.println("Error al cargar el mapa (" + camerasFile + "): " + e.getMessage());
                 return;
@@ -97,12 +98,12 @@ public class Main {
             double time_queenTour = (end_queenTour - start_queenTour) / 1_000_000.0;
 
             try {
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 1", "Backtracking_ConPoda", time_masterRoute);
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 1", "Backtracking_SinPoda", time_masterRoute2);
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 2", "Backtracking_ConPoda", time_guardedCorridors);
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 2", "Backtracking_SinPoda", time_guardedCorridors2);
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 3", "Base", time_supremeColony);
-                exportComparison("datos/comparacion.csv", size, NUM_CAMERAS, M, "Problema 4", "Base", time_queenTour);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 1", "Backtracking_ConPoda", time_masterRoute);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 1", "Backtracking_SinPoda", time_masterRoute2);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 2", "Backtracking_ConPoda", time_guardedCorridors);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 2", "Backtracking_SinPoda", time_guardedCorridors2);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 3", "Base", time_supremeColony);
+                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 4", "Base", time_queenTour);
             } catch (IOException e) {
                 System.out.println("Error al exportar el CSV: " + e.getMessage());
                 resCsv = false;
@@ -630,7 +631,7 @@ public class Main {
 
     // Comprueba que haya las camaras esperadas, dentro del mapa y sin repetir
     public static void validateCameras(int[][] cameras, int size) {
-        if (cameras == null || cameras.length != NUM_CAMERAS) {
+        if (cameras == null || cameras.length != size) {
             throw new IllegalArgumentException("Numero de camaras incorrecto");
         }
         for (int i = 0; i < cameras.length; i++) {
