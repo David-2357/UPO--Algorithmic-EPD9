@@ -67,6 +67,7 @@ public class Main {
             }
 
             warmup();
+            System.out.println("Warmup ejecutado con " + JVM_WARMUP_ITERATIONS + " iteraciones");
 
             // Medir tiempo del problema 1 en milisegundos (CON PODA)
             long start_masterRoute = System.nanoTime();
@@ -96,19 +97,33 @@ public class Main {
             double time_guardedCorridors2 = (end_guardedCorridors2 - start_guardedCorridors2) / 1_000_000.0;
             if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 2 (sin poda): " + time_guardedCorridors2 + " ms");
 
-            // Medir tiempo del problema 3 en milisegundos
+            // Medir tiempo del problema 3 en milisegundos (CON PODA)
             long start_supremeColony = System.nanoTime();
-            solveSupremeColony(map, M);
+            solveSupremeColony(map, M, true);
             long end_supremeColony = System.nanoTime();
             double time_supremeColony = (end_supremeColony - start_supremeColony) / 1_000_000.0;
-            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 3: " + time_supremeColony + " ms");
+            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 3 (con poda): " + time_supremeColony + " ms");
 
-            // Medir tiempo del problema 4 en milisegundos
+            // Medir tiempo del problema 3 en milisegundos (SIN PODA)
+            long start_supremeColony2 = System.nanoTime();
+            solveSupremeColony(map, M, false);
+            long end_supremeColony2 = System.nanoTime();
+            double time_supremeColony2 = (end_supremeColony2 - start_supremeColony2) / 1_000_000.0;
+            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 3 (sin poda): " + time_supremeColony2 + " ms");
+
+            // Medir tiempo del problema 4 en milisegundos (CON PODA)
             long start_queenTour_backtrack = System.nanoTime();
-            solveQueenTourBacktracking(cameras);
+            solveQueenTourBacktracking(cameras, true);
             long end_queenTour_backtrack = System.nanoTime();
             double time_queenTourBacktrack = (end_queenTour_backtrack - start_queenTour_backtrack) / 1_000_000.0;
-            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 4 (Backtracking): " + time_queenTourBacktrack + " ms");
+            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 4 (con poda): " + time_queenTourBacktrack + " ms");
+
+            // Medir tiempo del problema 4 en milisegundos (SIN PODA)
+            long start_queenTour_backtrack2 = System.nanoTime();
+            solveQueenTourBacktracking(cameras, false);
+            long end_queenTour_backtrack2 = System.nanoTime();
+            double time_queenTourBacktrack2 = (end_queenTour_backtrack2 - start_queenTour_backtrack2) / 1_000_000.0;
+            if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 4 (sin poda): " + time_queenTourBacktrack2 + " ms");
 
             // Medir tiempo del problema 4 en milisegundos (Voraz)
             long start_queenTour_greedy = System.nanoTime();
@@ -123,8 +138,10 @@ public class Main {
                 exportComparison("datos/comparacion.csv", size, size, M, "Problema 1", "Backtracking_SinPoda", time_masterRoute2);
                 exportComparison("datos/comparacion.csv", size, size, M, "Problema 2", "Backtracking_ConPoda", time_guardedCorridors);
                 exportComparison("datos/comparacion.csv", size, size, M, "Problema 2", "Backtracking_SinPoda", time_guardedCorridors2);
-                exportComparison("datos/comparacion.csv", size, size, M, "Problema 3", "Backtracking", time_supremeColony);
-                exportComparison("datos/comparacion.csv", size, size, M, "Problema 4", "Backtracking", time_queenTourBacktrack);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 3", "Backtracking_ConPoda", time_supremeColony);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 3", "Backtracking_SinPoda", time_supremeColony2);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 4", "Backtracking_ConPoda", time_queenTourBacktrack);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 4", "Backtracking_SinPoda", time_queenTourBacktrack2);
                 exportComparison("datos/comparacion.csv", size, size, M, "Problema 4", "Voraz", time_queenTourGreedy);
             } catch (IOException e) {
                 System.out.println("Error al exportar el CSV: " + e.getMessage());
@@ -433,8 +450,9 @@ public class Main {
      *
      * @param map       Mapa ya validado
      * @param targetSum no puede ser negativo, si es 0 devuelve un array vacio
+     * @param pruning   true para resolver con poda, false para resolver sin poda
      */
-    public static void solveSupremeColony(int[][] map, int targetSum) {
+    public static void solveSupremeColony(int[][] map, int targetSum, boolean pruning) {
         if (targetSum < 0) {
             throw new IllegalArgumentException("Error en problema 3: No se admiten sumas negativas");
         }
@@ -445,12 +463,17 @@ public class Main {
 
         if (DEV_DEBUG) System.out.println("-- Problema 3");
         SolutionLinkedList resultList = new SolutionLinkedList();
-        supremeColonyBackTracking(map, resultList, 0, targetSum, 0);
+        supremeColonyBackTracking(map, resultList, 0, targetSum, 0, pruning);
 
         if (RESULTS_DEBUG) {
             SolutionLinkedList resultListTemp = resultList.getPrev(); // saltar la solucion vacia inicial
             System.out.println("\n-- Problema 3: Colonia Suprema --");
-            System.out.println("Metodo usado: backtracking");
+            System.out.print("Metodo usado: backtracking");
+            if (pruning) {
+                System.out.println(" (con poda)");
+            } else {
+                System.out.println(" (sin poda)");
+            }
             int solutionCount = 0;
             while (resultListTemp != null) {
                 resultListTemp = resultListTemp.getPrev();
@@ -468,21 +491,21 @@ public class Main {
      * @param currSum Suma actual
      * @param targetSum Suma objetivo, no puede ser negativo, si es 0 devuelve un array vacio
      * @param k Nivel en el que nos encontramos, es fila*numElemFila + numCol, va subiendo de 1 en 1
+     * @param pruning true para descartar sumas que superen el objetivo, false para continuar sin poda
      */
-    public static void supremeColonyBackTracking(int[][] map, SolutionLinkedList solution, int currSum, int targetSum, int k) {
+    public static void supremeColonyBackTracking(int[][] map, SolutionLinkedList solution, int currSum, int targetSum, int k, boolean pruning) {
         if (currSum == targetSum) {
             if (DEV_DEBUG) System.out.println("Encontrado!");
             solution.setThisAsPrevSolution();
             return;
-        } else if (currSum > targetSum) {
+        } else if (pruning && currSum > targetSum) {
             if (DEV_DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
             return;
         }
 
-        int numOfRows = map.length;
         int numOfCols = map[0].length;
 
-        int row = k / numOfRows;
+        int row = k / numOfCols;
         int col = k % numOfCols;
 
         // Ha llegado al final sin encontrar nada
@@ -500,7 +523,7 @@ public class Main {
             // Caso de cogerlo
             if (DEV_DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
             solution.pushCoordinates(row, col);
-            supremeColonyBackTracking(map, solution, currSum + map[row][col], targetSum, k + 1);
+            supremeColonyBackTracking(map, solution, currSum + map[row][col], targetSum, k + 1, pruning);
         }
 
         // En caso de no encontrarlo, deshacer acciones
@@ -509,7 +532,7 @@ public class Main {
 
         // Caso de no cogerlo
         if (DEV_DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-        supremeColonyBackTracking(map, solution, currSum, targetSum, k+1);
+        supremeColonyBackTracking(map, solution, currSum, targetSum, k+1, pruning);
     }
 
     /**
@@ -630,8 +653,9 @@ public class Main {
      * Metodo que resuelve el problema 4, buscando un ciclo de coste minimo (distancia Manhattan) visitando todas las camaras
      *
      * @param cameras Matriz de coordenadas de las camaras, ya validada
+     * @param pruning true para descartar rutas cuyo coste ya iguale o supere el mejor, false para resolver sin poda
      */
-    public static void solveQueenTourBacktracking(int[][] cameras) {
+    public static void solveQueenTourBacktracking(int[][] cameras, boolean pruning) {
         boolean[] visited = new boolean[cameras.length];
         int[][] costs = new int[cameras.length][cameras.length];
 
@@ -651,11 +675,16 @@ public class Main {
         bestCost = Integer.MAX_VALUE;
         visited[0] = true; // Empezamos en el 0
 
-        sortQueenTourRecursive(costs, visited, 0, 0, new int[cameras.length], 1);
+        sortQueenTourRecursive(costs, visited, 0, 0, new int[cameras.length], 1, pruning);
 
         if (RESULTS_DEBUG) {
             System.out.println("\n-- Problema 4: Recorrido de las Camaras --");
-            System.out.println("Metodo usado: backtracking");
+            System.out.print("Metodo usado: backtracking");
+            if (pruning) {
+                System.out.println(" (con poda)");
+            } else {
+                System.out.println(" (sin poda)");
+            }
             System.out.println("Coste minimo encontrado: " + bestCost);
             System.out.print("Coordenadas: ");
             for (int i = 0; i < bestPath.length; i++) {
@@ -677,10 +706,11 @@ public class Main {
      * @param cost Coste acumulado hasta ahora
      * @param path Camino recorrido hasta ahora
      * @param k Nivel en el que nos encontramos, es el numero de camaras visitadas hasta ahora
+     * @param pruning true para descartar rutas cuyo coste ya iguale o supere el mejor, false para resolver sin poda
      */
-    public static void sortQueenTourRecursive(int[][] costs, boolean[] visited, int current, int cost,  int[] path, int k) {
+    public static void sortQueenTourRecursive(int[][] costs, boolean[] visited, int current, int cost,  int[] path, int k, boolean pruning) {
         // Poda
-        if (cost >= bestCost) {
+        if (pruning && cost >= bestCost) {
             if (DEV_DEBUG) System.out.println("Podamos con coste " + cost);
             return;
         }
@@ -710,7 +740,7 @@ public class Main {
             path[k] = i;
 
             visited[i] = true;
-            sortQueenTourRecursive(costs, visited, i, cost + value, path, k+1);
+            sortQueenTourRecursive(costs, visited, i, cost + value, path, k+1, pruning);
             visited[i] = false;
         }
     }
