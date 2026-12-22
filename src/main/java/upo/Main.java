@@ -14,12 +14,15 @@ public class Main {
 
     public static final int timeout = 5; // tiempo limite en segundos para los metodos de backtracking, que experimentalmente se hagan sin poda
 
-    public static void main(String[] args) {
+    static void main() {
 
         // borramos el archivo de comparacion si ya existia, para obtener resultados nuevos
         File comparisonFile = new File("datos/comparacion.csv");
         if (comparisonFile.exists()) {
-            comparisonFile.delete();
+            if (!comparisonFile.delete()) {
+                System.out.println("Error al borrar el archivo de comparacion, se abortara la ejecucion");
+                return;
+            }
         }
 
         // para saber si se han exportado correctamente todos los csv
@@ -28,11 +31,11 @@ public class Main {
         for(int size : MAP_SIZE){
             // para facilitar el manejo del acceso a los archivos .csv, usaremos el tamaño como parte del nombre
             // es decir, si un mapa tiene tamaño 4, su nombre sera mapa4.csv, aunque sea el tercer mapa en la lista
-            int numCam = size; // por motivos de diseño, hemos decidido que el numero de camaras sera igual al tamaño del mapa
+            // por motivos de diseño, hemos decidido que el numero de camaras sera igual al tamaño del mapa
             if (PRINT_TIMES || RESULTS_DEBUG) System.out.println("\n---- Tamaño " + size);
 
             String mapFile = "datos/mapa" + size + ".csv";
-            String camerasFile = "datos/camaras" + numCam + ".csv";
+            String camerasFile = "datos/camaras" + size + ".csv";
             String foodFile = "datos/alimento.csv";
 
             int[][] map;
@@ -47,7 +50,7 @@ public class Main {
             int[][] cameras;
             try {
                 cameras = readCSV(camerasFile);
-                validateCameras(cameras, numCam);
+                validateCameras(cameras, size);
             } catch (Exception e){
                 System.out.println("Error al cargar el mapa (" + camerasFile + "): " + e.getMessage());
                 return;
@@ -108,12 +111,12 @@ public class Main {
             if (PRINT_TIMES) System.out.println("Tiempo de ejecución del problema 4: " + time_queenTour + " ms");
 
             try {
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 1", "Backtracking_ConPoda", time_masterRoute);
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 1", "Backtracking_SinPoda", time_masterRoute2);
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 2", "Backtracking_ConPoda", time_guardedCorridors);
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 2", "Backtracking_SinPoda", time_guardedCorridors2);
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 3", "Backtracking", time_supremeColony);
-                exportComparison("datos/comparacion.csv", size, numCam, M, "Problema 4", "Backtracking", time_queenTour);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 1", "Backtracking_ConPoda", time_masterRoute);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 1", "Backtracking_SinPoda", time_masterRoute2);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 2", "Backtracking_ConPoda", time_guardedCorridors);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 2", "Backtracking_SinPoda", time_guardedCorridors2);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 3", "Backtracking", time_supremeColony);
+                exportComparison("datos/comparacion.csv", size, size, M, "Problema 4", "Backtracking", time_queenTour);
             } catch (IOException e) {
                 System.out.println("Error al exportar el CSV: " + e.getMessage());
                 resCsv = false;
@@ -140,7 +143,7 @@ public class Main {
     public static long timeLimitNanoP1;
     public static boolean timedOutP1;
 
-    public static int solveMasterRoute(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
+    public static void solveMasterRoute(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
         int n = map.length;
         bestCostP1 = Integer.MAX_VALUE;
         bestPathP1 = new boolean[n][n];
@@ -163,7 +166,7 @@ public class Main {
 
         if (RESULTS_DEBUG) {
             if(timedOutP1){
-                return -1;
+                return;
             }
             System.out.println("\n-- Problema 1: La Ruta Maestra de Twilight --");
             System.out.print("Metodo usado: backtracking");
@@ -182,7 +185,6 @@ public class Main {
             printMapWithPath(n, bestPathP1, cameras, food, USE_EMOJIS);
         }
 
-        return bestCostP1;
     }
 
     public static void backtrackMasterRoute(int[][] map, int row, int col, int currentCost, boolean[][] visited, int[][] currentCoords, int length, boolean pruning) {
@@ -304,7 +306,7 @@ public class Main {
     public static long timeLimitNanoP2;
     public static boolean timedOutP2;
 
-    public static int solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
+    public static void solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
         int n = map.length;
         bestCostP2 = Integer.MAX_VALUE;
         optimalRoutesCountP2 = 0;
@@ -322,7 +324,7 @@ public class Main {
         backtrackGuardedCorridors(map, 0, 0, map[0][0], visited, pruning);
 
         if (timedOutP2) {
-            return -1;
+            return;
         }
 
         if (RESULTS_DEBUG) {
@@ -354,7 +356,6 @@ public class Main {
             printMapWithPath(n, intersectionP2, cameras, food, USE_EMOJIS);
         }
 
-        return optimalRoutesCountP2;
     }
 
     public static void backtrackGuardedCorridors(int[][] map, int row, int col, int currentCost, boolean[][] visited, boolean pruning) {
@@ -420,8 +421,8 @@ public class Main {
     /**
      * Metodo que resuelve el problema 3, buscando un subconjunto de celdas que sumen exactamente targetSum (M)
      * Metodo que devuelve todas las soluciones que encuentra
-     * @param map
-     * @param targetSum
+     * @param map Mapa ya validado
+     * @param targetSum no puede ser negativo, si es 0 devuelve un array vacio
      * @return lista enlazada de soluciones, cada una con una lista enlazada de coordenadas (fila, columna) de las celdas seleccionadas, o un array vacio si no hay solución
      */
     public static SolutionLinkedList solveSupremeColony(int[][] map, int targetSum) {
@@ -434,9 +435,6 @@ public class Main {
         if (targetSum == 0) {
             return emptySol;
         }
-
-        int numOfRows = map.length;
-        int numOfCols = map[0].length;
 
         if (DEV_DEBUG) System.out.println("-- Problema 3");
         SolutionLinkedList resultList = new SolutionLinkedList();
@@ -552,10 +550,10 @@ public class Main {
     /**
      * Metodo recursivo que hace la busqueda del subconjunto de suma
      *
-     * @param map
+     * @param map Mapa ya validado
      * @param solution Lista enlazada de coordenadas que forman la solucion
-     * @param currSum
-     * @param targetSum
+     * @param currSum Suma actual
+     * @param targetSum Suma objetivo, no puede ser negativo, si es 0 devuelve un array vacio
      * @param k Nivel en el que nos encontramos, su cálculo sería fila*numElemFila + numCol, va subiendo de 1 en 1
      * @return boolean si lo ha encontrado
      */
@@ -686,44 +684,6 @@ public class Main {
             visited[i] = false;
         }
     }
-
-    /*
-    public static int sortQueenTourRecursive(int[][] cameras, int[][] solution, boolean[] visited, int sum, int pos, int k) {
-        int min = Integer.MAX_VALUE;
-
-        int selectedIndex = -1;
-
-        for (int i = 1; i < cameras.length; i++) {
-            if (visited[i]) {
-                continue;
-            }
-
-            int value = Math.abs(cameras[pos][0] - cameras[i][0]) + Math.abs(cameras[pos][1] - cameras[i][1]);
-            System.out.println("pos:" + pos + " a " + i + " = " + value);
-
-            visited[i] = true;
-            int nextValue = sortQueenTourRecursive(cameras, solution, visited, sum+value, i, k+1);
-            visited[i] = false;
-
-            if (nextValue < min) {
-                solution[k] = cameras[i];
-                min = nextValue;
-                selectedIndex = i;
-                System.out.println("Min:" + min);
-            }
-        }
-
-        // Si se ha saltado todos, solo falta el inicio
-        if (selectedIndex == -1) {
-            System.out.println("Inicioo");
-            int value = Math.abs(cameras[pos][0] - cameras[0][0]) + Math.abs(cameras[pos][1] - cameras[0][1]);
-            System.out.println("I:" + 0 + " desde " + pos + " = " + value);
-            visited[0] = true;
-            min = value+sum;
-        }
-
-        return min;
-    }*/
     // endregion
 
     // region Validaciones y utilidades
