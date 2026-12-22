@@ -735,15 +735,17 @@ public class Main {
         }
 
         int[] result = sortQueenTourGreedy(costs);
-        int totalCost = 0;
 
-        for (int i = 0; i < result.length; i++) {
-            int from = result[i];
-            int to = result[(i + 1) % result.length]; // Volvemos al inicio
-            totalCost += costs[from][to];
-        }
 
         if (RESULTS_DEBUG) {
+            int totalCost = 0;
+
+            for (int i = 0; i < result.length; i++) {
+                int from = result[i];
+                int to = result[(i + 1) % result.length]; // Volvemos al inicio
+                totalCost += costs[from][to];
+            }
+
             System.out.println("\n-- Problema 4: Recorrido de las Camaras --");
             System.out.println("Metodo usado: Algoritmo Voraz");
             System.out.println("Coste encontrado: " + totalCost);
