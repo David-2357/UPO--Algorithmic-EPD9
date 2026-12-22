@@ -836,20 +836,5 @@ public class Main {
             System.out.println("}");
         }
     }
-
-    public static void printPath(int[][] map, int[] path) {
-        // Posiciones
-        // 0 -> Camino seleccionado
-        // 1 -> Tunel normal
-        // 2 -> Alimento
-        // 3 -> Camara
-        // 4 -> Inicio
-        // 5 -> Destino
-        char[] ASCII = new char[]{'*', '.', 'A', 'C', 'I', 'F'};
-        String[] emoji = new String[]{"🐜", "🟫", "🍞", "✴️", "🚩", "🎯"};
-
-        // todo: implement
-    }
-
     // endregion
 }
