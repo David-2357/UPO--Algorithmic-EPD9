@@ -7,6 +7,7 @@ public class Main {
     public static final boolean PRINT_TIMES = true; // para imprimir los tiempos de ejecucion de cada problema
     public static final boolean DEV_DEBUG = false; // para activar comentarios en la ejecucion (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final boolean RESULTS_DEBUG = false; // para imprimir los resultados de cada problema (DEJAR EN FALSE AL MEDIR TIEMPOS)
+    public static final boolean USE_EMOJIS = true; // para imprimir los mapas con emojis en lugar de ASCII (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final int[] MAP_SIZE = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
     public static final int JVM_WARMUP_ITERATIONS = 100; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
@@ -178,7 +179,7 @@ public class Main {
                 if (i < bestLengthP1 - 1) System.out.print(" -> ");
             }
             System.out.println();
-            printMapWithPath(n, bestPathP1, cameras, food, true);
+            printMapWithPath(n, bestPathP1, cameras, food, USE_EMOJIS);
         }
 
         return bestCostP1;
@@ -243,7 +244,7 @@ public class Main {
         }
     }
 
-    private static String getMapSymbol(int index, boolean useEmoji) {
+    public static String getMapSymbol(int index, boolean useEmoji) {
         // Posiciones
         // 0 -> Camino seleccionado
         // 1 -> Tunel normal
@@ -350,7 +351,7 @@ public class Main {
             System.out.println();
 
             // Reutilizamos tu metodo de visualizacion respetando I > F > * > C > A > .
-            printMapWithPath(n, intersectionP2, cameras, food, true);
+            printMapWithPath(n, intersectionP2, cameras, food, USE_EMOJIS);
         }
 
         return optimalRoutesCountP2;
