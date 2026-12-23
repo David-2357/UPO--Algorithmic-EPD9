@@ -32,7 +32,7 @@ public class Main {
             // para facilitar el manejo del acceso a los archivos .csv, usaremos el tamaño como parte del nombre
             // es decir, si un mapa tiene tamaño 4, su nombre sera mapa4.csv, aunque sea el tercer mapa en la lista
             // por motivos de diseño, hemos decidido que el numero de camaras sera igual al tamaño del mapa
-            if (PRINT_TIMES || RESULTS_DEBUG) System.out.println("\n---- Tamaño " + size);
+            if (PRINT_TIMES || RESULTS_DEBUG) System.out.println("\n---- Tamaño " + size + "x" + size);
 
             String mapFile = "datos/mapa" + size + ".csv";
             String camerasFile = "datos/camaras" + size + ".csv";
@@ -461,49 +461,85 @@ public class Main {
             return;
         }
 
+        int numOfColsAndRows = map[0].length;
+        int mapSize = numOfColsAndRows * numOfColsAndRows;
+
+        // 1 << n es una funcion que desplaza 1 bit n posiciones a la izquierda
+        // 2^mapSize, el numero maximo de combinaciones posibles
+        int numOfSolutions = 1 << mapSize;
+
         if (DEV_DEBUG) System.out.println("-- Problema 3");
-        SolutionLinkedList resultList = new SolutionLinkedList();
-        supremeColonyBackTracking(map, resultList, 0, targetSum, 0, pruning);
+
+        // Creo un array para la maxima cantidad de combinaciones posibles que permite map
+        String[] result = new String[numOfSolutions];
+
+        // Para llevar la cuenta de cuántas soluciones se han encontrado
+        int[] resultIndex = new int[1];
+
+        supremeColonyBackTracking(map, result, resultIndex, new int[numOfColsAndRows * numOfColsAndRows], 0, targetSum, 0, pruning);
 
         if (RESULTS_DEBUG) {
-            SolutionLinkedList resultListTemp = resultList.getPrev(); // saltar la solucion vacia inicial
-            System.out.println("\n-- Problema 3: Colonia Suprema --");
+            System.out.println("\n-- Problema 3: La Colonia Suprema de Twilight --");
             System.out.print("Metodo usado: backtracking");
             if (pruning) {
                 System.out.println(" (con poda)");
             } else {
                 System.out.println(" (sin poda)");
             }
-            int solutionCount = 0;
-            while (resultListTemp != null) {
-                resultListTemp = resultListTemp.getPrev();
-                solutionCount++;
-            }
-            System.out.println("Numero de soluciones encontradas para la suma de " + targetSum + ": " + solutionCount);
+            System.out.println("Numero de soluciones encontradas: " + resultIndex[0]);
         }
 
     }
 
     /**
+     * Metodo que codifica un array de enteros en un String separado por comas
+     * @param combination array de enteros a codificar
+     * @return String codificado
+     */
+    public static String encodeCombination(int[] combination) {
+        String result = "";
+        for (int i = 0; i < combination.length; i++) {
+            if (combination[i] == -1 || (combination[i] == 0 && i != 0)) {
+                continue; // Saltar los elementos no utilizados
+            }
+            result += combination[i];
+            if (i < combination.length - 1) {
+                result += ",";
+            }
+        }
+        if (result.endsWith(",")) {
+            result = result.substring(0, result.length() - 1); // Eliminar la última coma si existe
+        }
+        return result;
+    }
+
+
+    /**
      * Metodo recursivo que hace la busqueda del subconjunto de suma
      * @param map Mapa ya validado
-     * @param solution Lista enlazada de coordenadas que forman la solucion
+     * @param result Array para almacenar las soluciones encontradas
+     * @param resultIndex Array de tamaño 1 para llevar la cuenta de cuantas soluciones se han encontrado
+     * @param current Array para almacenar la solucion actual
      * @param currSum Suma actual
      * @param targetSum Suma objetivo, no puede ser negativo, si es 0 devuelve un array vacio
      * @param k Nivel en el que nos encontramos, es fila*numElemFila + numCol, va subiendo de 1 en 1
      * @param pruning true para descartar sumas que superen el objetivo, false para continuar sin poda
      */
-    public static void supremeColonyBackTracking(int[][] map, SolutionLinkedList solution, int currSum, int targetSum, int k, boolean pruning) {
+    public static void supremeColonyBackTracking(int[][] map, String[] result, int[] resultIndex, int[] current, int currSum, int targetSum, int k, boolean pruning) {
+        int numOfCols = map[0].length;
+
         if (currSum == targetSum) {
             if (DEV_DEBUG) System.out.println("Encontrado!");
-            solution.setThisAsPrevSolution();
+            int index = resultIndex[0];
+
+            result[index] = encodeCombination(current);
+            resultIndex[0]++;
+
             return;
         } else if (pruning && currSum > targetSum) {
             if (DEV_DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
             return;
         }
-
-        int numOfCols = map[0].length;
 
         int row = k / numOfCols;
         int col = k % numOfCols;
@@ -515,24 +551,24 @@ public class Main {
         }
 
         if (DEV_DEBUG) System.out.println("k=" + k + " Sum=" + currSum);
-        CoordinatesLinkedList tempSolution = solution.getCoords();
-
 
         // Si su valor es 0, no cogerlo
         if (map[row][col] > 0) {
             // Caso de cogerlo
             if (DEV_DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-            solution.pushCoordinates(row, col);
-            supremeColonyBackTracking(map, solution, currSum + map[row][col], targetSum, k + 1, pruning);
+
+            current[k] = numOfCols * row + col; // Guardar la posición en current
+            supremeColonyBackTracking(map, result, resultIndex, current, currSum + map[row][col], targetSum, k + 1, pruning);
         }
 
         // En caso de no encontrarlo, deshacer acciones
         if (DEV_DEBUG) System.out.println("Volviendo atras desde " + k);
-        solution.setCoords(tempSolution);
+        current[k] = -1;
+
 
         // Caso de no cogerlo
         if (DEV_DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-        supremeColonyBackTracking(map, solution, currSum, targetSum, k+1, pruning);
+        supremeColonyBackTracking(map, result, resultIndex, current, currSum, targetSum, k + 1, pruning);
     }
 
     /**
@@ -541,65 +577,67 @@ public class Main {
      *
      * @param map Mapa ya validado
      * @param targetSum no puede ser negativo, si es 0 devuelve un array vacio
-     * @return lista enlazada de coordenadas (fila, columna) de las celdas seleccionadas, o un array vacio si no hay solución
+     * @param pruning true para resolver con poda, false para resolver sin poda
      */
-    public static CoordinatesLinkedList solveSupremeColonyFirstSol(int[][] map, int targetSum) {
-        CoordinatesLinkedList emptySol = new CoordinatesLinkedList();
-
+    public static void solveSupremeColonyFirstSol(int[][] map, int targetSum, boolean pruning) {
         if (targetSum < 0) {
             throw new IllegalArgumentException("Error en problema 3: No se admiten sumas negativas");
         }
 
         if (targetSum == 0) {
-            return emptySol;
+            return;
         }
 
         int numOfRows = map.length;
         int numOfCols = map[0].length;
 
+        boolean [][] visited = new boolean[numOfRows][numOfCols];
 
         if (DEV_DEBUG) System.out.println("-- Problema 3");
-        CoordinatesLinkedList resultList = new CoordinatesLinkedList();
-        boolean found = supremeColonyBackTrackingFirstSol(map, resultList, 0, targetSum, 0);
+        boolean found = supremeColonyBackTracking(map, visited, 0, targetSum, 0, pruning);
 
         if (!found) {
             System.out.println("Problema 3: No se ha encontrado una solución para la suma de " + targetSum + " y un array de tamaño " + numOfRows+"x"+numOfCols);
-            return emptySol;
+            return;
         }
 
-        if (DEV_DEBUG) {
-            int sum = 0;
-            System.out.println("Solución encontrada:");
-            CoordinatesLinkedList current = resultList;
-            while (current != null) {
-                int value = map[current.getCoordinates()[0]][current.getCoordinates()[1]];
-                sum += value;
-                int[] coords = current.getCoordinates();
-                System.out.println("(" + coords[0] + ", " + coords[1] + ") con valor " + value);
-                current = current.getNext();
+        if (RESULTS_DEBUG) {
+            System.out.println("\n-- Problema 3: Colonia Suprema (primera solucion) --");
+            System.out.print("Metodo usado: backtracking");
+            if (pruning) {
+                System.out.println(" (con poda)");
+            } else {
+                System.out.println(" (sin poda)");
             }
-            System.out.println("Suma total: " + sum);
+            System.out.println("Solucion encontrada para la suma de " + targetSum + ":");
+            for (int i = 0; i < numOfRows; i++) {
+                for (int j = 0; j < numOfCols; j++) {
+                    if (visited[i][j]) {
+                        System.out.print("(" + i + "," + j + ")=" + map[i][j] + " ");
+                    }
+                }
+            }
+            System.out.println();
         }
-
-        return resultList;
     }
 
     /**
      * Metodo recursivo que hace la busqueda del subconjunto de suma
      *
-     * @param map Mapa ya validado
-     * @param solution Lista enlazada de coordenadas que forman la solucion
+     * @param map Mapa validado
+     * @param visited Matriz del mismo tamaño que map, en la que se va marcando los que se seleccionan
      * @param currSum Suma actual
      * @param targetSum Suma objetivo, no puede ser negativo, si es 0 devuelve un array vacio
-     * @param k Nivel en el que nos encontramos, es fila*numElemFila + numCol, va subiendo de 1 en 1
+     * @param k Nivel en el que nos encontramos, su cálculo sería fila*numElemFila + numCol, va subiendo de 1 en 1
+     * @param pruning true para descartar sumas que superen el objetivo, false para continuar sin poda
      * @return boolean si lo ha encontrado
      */
-    public static boolean supremeColonyBackTrackingFirstSol(int[][] map, CoordinatesLinkedList solution, int currSum, int targetSum, int k) {
+    public static boolean supremeColonyBackTracking(int[][] map, boolean[][] visited, int currSum, int targetSum, int k, boolean pruning) {
         if (currSum == targetSum) {
             if (DEV_DEBUG) System.out.println("Encontrado!");
             return true;
-        } else if (currSum > targetSum) {
-            if (DEV_DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
+        } else if (currSum > targetSum && pruning) {
+            if (DEV_DEBUG)  System.out.println("Se pasa :(");
             return false;
         }
 
@@ -611,22 +649,18 @@ public class Main {
 
         // Ha llegado al final sin encontrar nada
         if (row >= map.length) {
-            if (DEV_DEBUG) System.out.println("Llegamos al final... ");
+            System.out.println("Llegamos al final... ");
             return false;
         }
 
-        if (DEV_DEBUG) System.out.println("k=" + k + " Sum=" + currSum);
+        if (DEV_DEBUG) System.out.println("k=" + k + ", (" + row + ", " + col + "): Sum=" + currSum);
         boolean found;
-        CoordinatesLinkedList tempSolution = solution;
 
         // Si su valor es 0, no cogerlo
         if (map[row][col] > 0) {
             // Caso de cogerlo
-            if (DEV_DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-            solution.setNextFromCoordinates(row, col);
-            solution = solution.getNextOrThis();
-            found = supremeColonyBackTrackingFirstSol(map, solution, currSum + map[row][col], targetSum, k + 1);
-
+            visited[row][col] = true;
+            found = supremeColonyBackTracking(map, visited, currSum + map[row][col], targetSum, k + 1, pruning);
             if (found) {
                 return true;
             }
@@ -634,15 +668,13 @@ public class Main {
 
         // En caso de no encontrarlo, deshacer acciones
         if (DEV_DEBUG) System.out.println("Volviendo atras desde " + k);
-        solution = tempSolution;
+        visited[row][col] = false;
 
         // Caso de no cogerlo
-        if (DEV_DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-        found = supremeColonyBackTrackingFirstSol(map, solution, currSum, targetSum, k+1);
+        found = supremeColonyBackTracking(map, visited, currSum, targetSum, k+1, pruning);
 
         return found;
     }
-
     // endregion
 
     // region Problema 4: ciclo de coste minimo (distancia Manhattan) visitando todas las camaras
