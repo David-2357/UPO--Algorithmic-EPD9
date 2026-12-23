@@ -9,7 +9,7 @@ public class Main {
     public static final boolean USE_EMOJIS = true; // para imprimir los mapas con emojis en lugar de ASCII (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final int[] MAP_SIZE = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
     public static final int M = 15; // cualquier numero entero no negativo es válido aqui
-    public static final int JVM_WARMUP_ITERATIONS = 100; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
+    public static final int JVM_WARMUP_ITERATIONS = 3; // en principio 3 tal y como se pide, pero puedes cambiarlo a cualquier entero no negativo
 
     public static final int timeout = 5; // tiempo limite en segundos para los metodos de backtracking, que experimentalmente se hagan sin poda
 
@@ -17,7 +17,7 @@ public class Main {
     static int recursiveCalls = 0;
     static int prunedBranches = 0;
 
-    static void main() {
+    public static void main(String[] args) {
 
         // borramos el archivo de comparacion si ya existia, para obtener resultados nuevos
         File comparisonFile = new File("datos/comparacion.csv");
@@ -172,6 +172,14 @@ public class Main {
     public static long timeLimitNanoP1;
     public static boolean timedOutP1;
 
+    /**
+     * Metodo para resolver el ejercicio 1. Este metodo es el que prepara la recursividad, y muestra el resultado
+     * 
+     * @param map el mapa de feromonas
+     * @param cameras las coordenadas de donde se encuentran las camaras en el mapa
+     * @param food las coordenadas de donde se encuentra la comida en el mapa
+     * @param pruning para decidir si usamos poda o no
+     */
     public static void solveMasterRoute(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
         int n = map.length;
         bestCostP1 = Integer.MAX_VALUE;
@@ -222,6 +230,18 @@ public class Main {
 
     }
 
+    /** 
+     * Metodo recursivo para encontrar un camino optimo
+     * 
+     * @param map el mapa de feromonas
+     * @param row la fila actual, lo usamos para movernos por el mapa mediante recursividad
+     * @param col la columna actual
+     * @param currentCost coste actual, para poder comparar con el mejor
+     * @param visited para saber que celdas estan ya visitadas
+     * @param currentCoords coordenadas actuales
+     * @param length longitud del camino
+     * @param pruning valor booleano para saber si podamos o no
+     */
     public static void backtrackMasterRoute(int[][] map, int row, int col, int currentCost, boolean[][] visited, int[][] currentCoords, int length, boolean pruning) {
         recursiveCalls++;
         if(timedOutP1){
@@ -294,6 +314,14 @@ public class Main {
     public static long timeLimitNanoP2;
     public static boolean timedOutP2;
 
+    /**
+     * Metodo para resolver el ejercicio 2. Este metodo es el que prepara la recursividad, y muestra el resultado
+     * 
+     * @param map el mapa de feromonas
+     * @param cameras las coordenadas de donde se encuentran las camaras en el mapa
+     * @param food las coordenadas de donde se encuentra la comida en el mapa
+     * @param pruning para decidir si usamos poda o no
+     */
     public static void solveGuardedCorridors(int[][] map, int[][] cameras, int[][] food, boolean pruning) {
         int n = map.length;
         bestCostP2 = Integer.MAX_VALUE;
@@ -352,6 +380,16 @@ public class Main {
 
     }
 
+    /**
+     * Metodo recursivo que encontrara todas las rutas optimas, y obtendra las celdas comunes entre ellas
+     * 
+     * @param map el mapa de feromonas
+     * @param row la fila actual, lo usamos para movernos por el mapa mediante recursividad
+     * @param col la columna actual
+     * @param currentCost coste actual, para poder comparar con el mejor
+     * @param visited para saber que celdas estan ya visitadas
+     * @param pruning valor booleano para saber si podamos o no
+     */
     public static void backtrackGuardedCorridors(int[][] map, int row, int col, int currentCost, boolean[][] visited, boolean pruning) {
         recursiveCalls++;
         if (timedOutP2) {
@@ -730,6 +768,8 @@ public class Main {
                     bestPath[i] = path[i];
                 }
             }
+
+            return;
         }
 
         for (int i = 0; i < costs.length; i++) {
