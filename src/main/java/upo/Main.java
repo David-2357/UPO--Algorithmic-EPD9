@@ -14,6 +14,10 @@ public class Main {
 
     public static final int timeout = 5; // tiempo limite en segundos para los metodos de backtracking, que experimentalmente se hagan sin poda
 
+    // Variables para estadisticas de ejecucion en backtracking
+    static int recursiveCalls = 0;
+    static int prunedBranches = 0;
+
     static void main() {
 
         // borramos el archivo de comparacion si ya existia, para obtener resultados nuevos
@@ -177,6 +181,10 @@ public class Main {
         bestLengthP1 = 0;
         timedOutP1 = false;
 
+        // Estadisticas backtracking
+        recursiveCalls = 0;
+        prunedBranches = 0;
+
         boolean[][] visited = new boolean[n][n];
         int[][] currentCoords = new int[n * n][2];
 
@@ -201,6 +209,8 @@ public class Main {
             } else {
                 System.out.println(" (sin poda)");
             }
+            System.out.println("Llamadas recursivas: " + recursiveCalls);
+            System.out.println("Ramas podadas: " + prunedBranches);
             System.out.println("Coste minimo encontrado: " + bestCostP1);
             System.out.print("Coordenadas: ");
             for (int i = 0; i < bestLengthP1; i++) {
@@ -214,6 +224,7 @@ public class Main {
     }
 
     public static void backtrackMasterRoute(int[][] map, int row, int col, int currentCost, boolean[][] visited, int[][] currentCoords, int length, boolean pruning) {
+        recursiveCalls++;
         if(timedOutP1){
             return;
         }
@@ -232,6 +243,7 @@ public class Main {
         // Poda: si ya igualamos o superamos el mejor coste (y no hay valores negativos), cortamos
         // si pruning es false es que estamos experimentando sin poda, nunca se hara return y sera en esencia una busqueda por la fuerza bruta
         if (pruning && currentCost >= bestCostP1) {
+            prunedBranches++;
             return;
         }
 
@@ -271,55 +283,6 @@ public class Main {
             }
         }
     }
-
-    public static String getMapSymbol(int index, boolean useEmoji) {
-        // Posiciones
-        // 0 -> Camino seleccionado
-        // 1 -> Tunel normal
-        // 2 -> Alimento
-        // 3 -> Camara
-        // 4 -> Inicio
-        // 5 -> Destino
-        String[] ASCII = new String[]{"*", ".", "A", "C", "I", "F"};
-        String[] emoji = new String[]{"🐜", "🟫", "🍞", "✴️", "🚩", "🎯"};
-
-        return useEmoji ? emoji[index] : ASCII[index];
-    }
-
-    // Visualizacion respetando la prioridad del enunciado: I > F > * > C > A > .
-    public static void printMapWithPath(int n, boolean[][] path, int[][] cameras, int[][] food, boolean useEmojis) {
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                if (i == 0 && j == 0) {
-                    System.out.print(getMapSymbol(4, useEmojis));
-                } else if (i == n - 1 && j == n - 1) {
-                    //System.out.print("F ");
-                    System.out.print(getMapSymbol(5, useEmojis));
-                } else if (path != null && path[i][j]) {
-                    //System.out.print("* ");
-                    System.out.print(getMapSymbol(0, useEmojis));
-                } else if (isCamera(i, j, cameras)) {
-                    //System.out.print("C ");
-                    System.out.print(getMapSymbol(3, useEmojis));
-                } else if (food != null && food.length > 0 && food[0][0] == i && food[0][1] == j) {
-                    //System.out.print("A ");
-                    System.out.print(getMapSymbol(2, useEmojis));
-                } else {
-                    //System.out.print(". ");
-                    System.out.print(getMapSymbol(1, useEmojis));
-                }
-            }
-            System.out.println();
-        }
-    }
-
-    public static boolean isCamera(int r, int c, int[][] cameras) {
-        if (cameras == null) return false;
-        for (int i = 0; i < cameras.length; i++) {
-            if (cameras[i][0] == r && cameras[i][1] == c) return true;
-        }
-        return false;
-    }
     // endregion
 
     // region Problema 2: interseccion de celdas en todas las rutas simples de coste minimo
@@ -339,6 +302,10 @@ public class Main {
         intersectionP2 = new boolean[n][n];
         visitedStatesP2 = 0;
         timedOutP2 = false;
+
+        // Estadisticas de backtracking
+        recursiveCalls = 0;
+        prunedBranches = 0;
 
         boolean[][] visited = new boolean[n][n];
         visited[0][0] = true;
@@ -361,6 +328,8 @@ public class Main {
             } else {
                 System.out.println(" (sin poda)");
             }
+            System.out.println("Llamadas recursivas: " + recursiveCalls);
+            System.out.println("Ramas podadas: " + prunedBranches);
             System.out.println("Coste minimo encontrado: " + bestCostP2);
             System.out.println("Numero de rutas optimas encontradas (K): " + optimalRoutesCountP2);
             System.out.println("Estados explorados: " + visitedStatesP2);
@@ -385,6 +354,7 @@ public class Main {
     }
 
     public static void backtrackGuardedCorridors(int[][] map, int row, int col, int currentCost, boolean[][] visited, boolean pruning) {
+        recursiveCalls++;
         if (timedOutP2) {
             return;
         }
@@ -399,6 +369,7 @@ public class Main {
 
         // Poda: estrictamente mayor (>) porque queremos TODAS las rutas que igualen el coste minimo
         if (pruning && currentCost > bestCostP2) {
+            prunedBranches++;
             return;
         }
 
@@ -443,7 +414,6 @@ public class Main {
     // endregion
 
     //  region Problema 3: subconjunto de celdas cuya suma de intensidades sea igual a targetSum (M)
-
     /**
      * Metodo que resuelve el problema 3, buscando un subconjunto de celdas que sumen exactamente targetSum (M)
      * Metodo que devuelve todas las soluciones que encuentra
@@ -460,6 +430,10 @@ public class Main {
         if (targetSum == 0) {
             return;
         }
+
+        // Estadisticas de backtracking
+        recursiveCalls = 0;
+        prunedBranches = 0;
 
         int numOfColsAndRows = map[0].length;
         int mapSize = numOfColsAndRows * numOfColsAndRows;
@@ -486,8 +460,13 @@ public class Main {
             } else {
                 System.out.println(" (sin poda)");
             }
+            System.out.println("Llamadas recursivas: " + recursiveCalls);
+            System.out.println("Ramas podadas: " + prunedBranches);
             System.out.println("Numero de soluciones encontradas: " + resultIndex[0]);
+
         }
+
+
 
     }
 
@@ -527,6 +506,7 @@ public class Main {
      */
     public static void supremeColonyBackTracking(int[][] map, String[] result, int[] resultIndex, int[] current, int currSum, int targetSum, int k, boolean pruning) {
         int numOfCols = map[0].length;
+        recursiveCalls++;
 
         if (currSum == targetSum) {
             if (DEV_DEBUG) System.out.println("Encontrado!");
@@ -538,6 +518,7 @@ public class Main {
             return;
         } else if (pruning && currSum > targetSum) {
             if (DEV_DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
+            prunedBranches++;
             return;
         }
 
@@ -594,7 +575,7 @@ public class Main {
         boolean [][] visited = new boolean[numOfRows][numOfCols];
 
         if (DEV_DEBUG) System.out.println("-- Problema 3");
-        boolean found = supremeColonyBackTracking(map, visited, 0, targetSum, 0, pruning);
+        boolean found = supremeColonyBackTrackingFirstSol(map, visited, 0, targetSum, 0, pruning);
 
         if (!found) {
             System.out.println("Problema 3: No se ha encontrado una solución para la suma de " + targetSum + " y un array de tamaño " + numOfRows+"x"+numOfCols);
@@ -632,7 +613,7 @@ public class Main {
      * @param pruning true para descartar sumas que superen el objetivo, false para continuar sin poda
      * @return boolean si lo ha encontrado
      */
-    public static boolean supremeColonyBackTracking(int[][] map, boolean[][] visited, int currSum, int targetSum, int k, boolean pruning) {
+    public static boolean supremeColonyBackTrackingFirstSol(int[][] map, boolean[][] visited, int currSum, int targetSum, int k, boolean pruning) {
         if (currSum == targetSum) {
             if (DEV_DEBUG) System.out.println("Encontrado!");
             return true;
@@ -660,7 +641,7 @@ public class Main {
         if (map[row][col] > 0) {
             // Caso de cogerlo
             visited[row][col] = true;
-            found = supremeColonyBackTracking(map, visited, currSum + map[row][col], targetSum, k + 1, pruning);
+            found = supremeColonyBackTrackingFirstSol(map, visited, currSum + map[row][col], targetSum, k + 1, pruning);
             if (found) {
                 return true;
             }
@@ -671,7 +652,7 @@ public class Main {
         visited[row][col] = false;
 
         // Caso de no cogerlo
-        found = supremeColonyBackTracking(map, visited, currSum, targetSum, k+1, pruning);
+        found = supremeColonyBackTrackingFirstSol(map, visited, currSum, targetSum, k+1, pruning);
 
         return found;
     }
@@ -690,6 +671,10 @@ public class Main {
     public static void solveQueenTourBacktracking(int[][] cameras, boolean pruning) {
         boolean[] visited = new boolean[cameras.length];
         int[][] costs = new int[cameras.length][cameras.length];
+
+        // Estadisticas de backtracking
+        recursiveCalls = 0;
+        prunedBranches = 0;
 
         // Construir grafo de costes
         for (int i = 0; i < cameras.length; i++) {
@@ -717,6 +702,8 @@ public class Main {
             } else {
                 System.out.println(" (sin poda)");
             }
+            System.out.println("Llamadas recursivas: " + recursiveCalls);
+            System.out.println("Ramas podadas: " + prunedBranches);
             System.out.println("Coste minimo encontrado: " + bestCost);
             System.out.print("Coordenadas: ");
             for (int i = 0; i < bestPath.length; i++) {
@@ -741,9 +728,11 @@ public class Main {
      * @param pruning true para descartar rutas cuyo coste ya iguale o supere el mejor, false para resolver sin poda
      */
     public static void sortQueenTourRecursive(int[][] costs, boolean[] visited, int current, int cost,  int[] path, int k, boolean pruning) {
+        recursiveCalls++;
         // Poda
         if (pruning && cost >= bestCost) {
             if (DEV_DEBUG) System.out.println("Podamos con coste " + cost);
+            prunedBranches++;
             return;
         }
 
@@ -930,6 +919,55 @@ public class Main {
         for(int i = 0; i < JVM_WARMUP_ITERATIONS; i++){
             suma++;
         }
+    }
+
+    public static String getMapSymbol(int index, boolean useEmoji) {
+        // Posiciones
+        // 0 -> Camino seleccionado
+        // 1 -> Tunel normal
+        // 2 -> Alimento
+        // 3 -> Camara
+        // 4 -> Inicio
+        // 5 -> Destino
+        String[] ASCII = new String[]{"*", ".", "A", "C", "I", "F"};
+        String[] emoji = new String[]{"🐜", "🟫", "🍞", "✴️", "🚩", "🎯"};
+
+        return useEmoji ? emoji[index] : ASCII[index];
+    }
+
+    // Visualizacion respetando la prioridad del enunciado: I > F > * > C > A > .
+    public static void printMapWithPath(int n, boolean[][] path, int[][] cameras, int[][] food, boolean useEmojis) {
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (i == 0 && j == 0) {
+                    System.out.print(getMapSymbol(4, useEmojis));
+                } else if (i == n - 1 && j == n - 1) {
+                    //System.out.print("F ");
+                    System.out.print(getMapSymbol(5, useEmojis));
+                } else if (path != null && path[i][j]) {
+                    //System.out.print("* ");
+                    System.out.print(getMapSymbol(0, useEmojis));
+                } else if (isCamera(i, j, cameras)) {
+                    //System.out.print("C ");
+                    System.out.print(getMapSymbol(3, useEmojis));
+                } else if (food != null && food.length > 0 && food[0][0] == i && food[0][1] == j) {
+                    //System.out.print("A ");
+                    System.out.print(getMapSymbol(2, useEmojis));
+                } else {
+                    //System.out.print(". ");
+                    System.out.print(getMapSymbol(1, useEmojis));
+                }
+            }
+            System.out.println();
+        }
+    }
+
+    public static boolean isCamera(int r, int c, int[][] cameras) {
+        if (cameras == null) return false;
+        for (int i = 0; i < cameras.length; i++) {
+            if (cameras[i][0] == r && cameras[i][1] == c) return true;
+        }
+        return false;
     }
 
     // imprimir la posicion de la comida
