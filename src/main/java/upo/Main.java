@@ -5,7 +5,6 @@ import static upo.CsvUtils.*;
 
 public class Main {
     public static final boolean PRINT_TIMES = true; // para imprimir los tiempos de ejecucion de cada problema
-    public static final boolean DEV_DEBUG = false; // para activar comentarios solo para devs en la ejecucion (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final boolean RESULTS_DEBUG = false; // para imprimir los resultados de cada problema (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final boolean USE_EMOJIS = true; // para imprimir los mapas con emojis en lugar de ASCII (DEJAR EN FALSE AL MEDIR TIEMPOS)
     public static final int[] MAP_SIZE = {2,3,4,5}; // tamaños validos: 2, 3, 4, 5
@@ -442,8 +441,6 @@ public class Main {
         // 2^mapSize, el numero maximo de combinaciones posibles
         int numOfSolutions = 1 << mapSize;
 
-        if (DEV_DEBUG) System.out.println("-- Problema 3");
-
         // Creo un array para la maxima cantidad de combinaciones posibles que permite map
         String[] result = new String[numOfSolutions];
 
@@ -509,7 +506,6 @@ public class Main {
         recursiveCalls++;
 
         if (currSum == targetSum) {
-            if (DEV_DEBUG) System.out.println("Encontrado!");
             int index = resultIndex[0];
 
             result[index] = encodeCombination(current);
@@ -517,7 +513,6 @@ public class Main {
 
             return;
         } else if (pruning && currSum > targetSum) {
-            if (DEV_DEBUG)  System.out.println("Se pasa en " + (currSum - targetSum) + " :(");
             prunedBranches++;
             return;
         }
@@ -527,28 +522,21 @@ public class Main {
 
         // Ha llegado al final sin encontrar nada
         if (row >= map.length) {
-            if (DEV_DEBUG) System.out.println("Llegamos al final... ");
             return;
         }
-
-        if (DEV_DEBUG) System.out.println("k=" + k + " Sum=" + currSum);
 
         // Si su valor es 0, no cogerlo
         if (map[row][col] > 0) {
             // Caso de cogerlo
-            if (DEV_DEBUG) System.out.println("\t cojo " + map[row][col] + " en (" + row + ", " + col + ")");
-
             current[k] = numOfCols * row + col; // Guardar la posición en current
             supremeColonyBackTracking(map, result, resultIndex, current, currSum + map[row][col], targetSum, k + 1, pruning);
         }
 
         // En caso de no encontrarlo, deshacer acciones
-        if (DEV_DEBUG) System.out.println("Volviendo atras desde " + k);
         current[k] = -1;
 
 
         // Caso de no cogerlo
-        if (DEV_DEBUG) System.out.println("\t no cojo " + map[row][col] + " en (" + row + ", " + col + ")");
         supremeColonyBackTracking(map, result, resultIndex, current, currSum, targetSum, k + 1, pruning);
     }
 
@@ -574,7 +562,6 @@ public class Main {
 
         boolean [][] visited = new boolean[numOfRows][numOfCols];
 
-        if (DEV_DEBUG) System.out.println("-- Problema 3");
         boolean found = supremeColonyBackTrackingFirstSol(map, visited, 0, targetSum, 0, pruning);
 
         if (!found) {
@@ -615,10 +602,8 @@ public class Main {
      */
     public static boolean supremeColonyBackTrackingFirstSol(int[][] map, boolean[][] visited, int currSum, int targetSum, int k, boolean pruning) {
         if (currSum == targetSum) {
-            if (DEV_DEBUG) System.out.println("Encontrado!");
             return true;
         } else if (currSum > targetSum && pruning) {
-            if (DEV_DEBUG)  System.out.println("Se pasa :(");
             return false;
         }
 
@@ -634,7 +619,6 @@ public class Main {
             return false;
         }
 
-        if (DEV_DEBUG) System.out.println("k=" + k + ", (" + row + ", " + col + "): Sum=" + currSum);
         boolean found;
 
         // Si su valor es 0, no cogerlo
@@ -648,7 +632,6 @@ public class Main {
         }
 
         // En caso de no encontrarlo, deshacer acciones
-        if (DEV_DEBUG) System.out.println("Volviendo atras desde " + k);
         visited[row][col] = false;
 
         // Caso de no cogerlo
@@ -731,14 +714,12 @@ public class Main {
         recursiveCalls++;
         // Poda
         if (pruning && cost >= bestCost) {
-            if (DEV_DEBUG) System.out.println("Podamos con coste " + cost);
             prunedBranches++;
             return;
         }
 
         // Se acabo la lista, volver al inicio
         if (k == costs.length) {
-            if (DEV_DEBUG) System.out.println("LLegamos al final");
             int value = cost + costs[current][0];
 
             if (value < bestCost) {
@@ -748,8 +729,6 @@ public class Main {
                 for (int i = 0; i < path.length; i++) {
                     bestPath[i] = path[i];
                 }
-
-                if (DEV_DEBUG) System.out.println("Se encontro uno mejor, con valor: " + value);
             }
         }
 
@@ -757,7 +736,6 @@ public class Main {
             if (visited[i]) continue;
 
             int value = costs[current][i];
-            if (DEV_DEBUG)  System.out.println("De " + current + " a " + i + " = " + value);
             path[k] = i;
 
             visited[i] = true;
