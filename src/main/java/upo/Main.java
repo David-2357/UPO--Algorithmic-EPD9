@@ -460,11 +460,7 @@ public class Main {
             System.out.println("Llamadas recursivas: " + recursiveCalls);
             System.out.println("Ramas podadas: " + prunedBranches);
             System.out.println("Numero de soluciones encontradas: " + resultIndex[0]);
-
         }
-
-
-
     }
 
     /**
