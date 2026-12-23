@@ -648,6 +648,10 @@ public class Main {
      * @param pruning true para descartar rutas cuyo coste ya iguale o supere el mejor, false para resolver sin poda
      */
     public static void solveQueenTourBacktracking(int[][] cameras, boolean pruning) {
+        if (cameras.length == 0) {
+            return;
+        }
+
         boolean[] visited = new boolean[cameras.length];
         int[][] costs = new int[cameras.length][cameras.length];
 
@@ -746,6 +750,10 @@ public class Main {
      * @param cameras Matriz de coordenadas de las camaras, ya validada
      */
     public static void solveQueenTourGreedy(int[][] cameras) {
+        if (cameras.length == 0) {
+            return;
+        }
+
         int[][] costs = new int[cameras.length][cameras.length];
 
         // Construir grafo de costes
